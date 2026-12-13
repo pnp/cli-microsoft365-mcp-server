@@ -1,5 +1,4 @@
-name: Publish to npm
-
+name: Publish
 on:
   release:
     types: [published]
@@ -51,3 +50,84 @@ jobs:
 
       - name: Publish
         run: npm publish --access public
+
+  publish-mcp-registry:
+    name: Publish to the MCP Registry
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.release.tag_name }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Verify registry metadata matches release
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${RELEASE_TAG#v}"
+          PACKAGE_VERSION="$(node -p "require('./package.json').version")"
+          SERVER_VERSION="$(node -p "require('./server.json').version")"
+          SERVER_PACKAGE_VERSION="$(node -p "require('./server.json').packages[0].version")"
+          PACKAGE_NAME="$(node -p "require('./package.json').name")"
+          SERVER_PACKAGE_NAME="$(node -p "require('./server.json').packages[0].identifier")"
+          PACKAGE_MCP_NAME="$(node -p "require('./package.json').mcpName")"
+          SERVER_NAME="$(node -p "require('./server.json').name")"
+
+          if [[ -z "$VERSION" || "$RELEASE_TAG" != "v$VERSION" ||
+                "$PACKAGE_VERSION" != "$VERSION" ||
+                "$SERVER_VERSION" != "$VERSION" ||
+                "$SERVER_PACKAGE_VERSION" != "$VERSION" ]]; then
+            echo "::error::Release tag, package.json, and server.json versions must match"
+            exit 1
+          fi
+
+          if [[ "$PACKAGE_NAME" != "$SERVER_PACKAGE_NAME" ||
+                "$PACKAGE_MCP_NAME" != "$SERVER_NAME" ]]; then
+            echo "::error::package.json and server.json registry identifiers must match"
+            exit 1
+          fi
+
+      - name: Wait for the npm package to be available
+        env:
+          VERSION: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${VERSION#v}"
+          PACKAGE_NAME="$(node -p "require('./package.json').name")"
+          SERVER_NAME="$(node -p "require('./server.json').name")"
+          deadline=$((SECONDS + 600))
+
+          until npm_name="$(npm view "$PACKAGE_NAME@$VERSION" mcpName 2>/dev/null)" &&
+                [[ "$npm_name" == "$SERVER_NAME" ]]; do
+            if (( SECONDS >= deadline )); then
+              echo "::error::The published npm package did not expose mcpName $SERVER_NAME within 10 minutes"
+              exit 1
+            fi
+            echo "Waiting for $PACKAGE_NAME@$VERSION to become available on npm"
+            sleep 15
+          done
+
+      - name: Install mcp-publisher
+        run: |
+          set -euo pipefail
+          curl -fsSLo mcp-publisher.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.1/mcp-publisher_linux_amd64.tar.gz
+          echo "a06c9096dcb9727c13555b6be26c7effa707b01f06a4c561ba7a3635443cf2cc  mcp-publisher.tar.gz" | sha256sum -c -
+          tar xzf mcp-publisher.tar.gz mcp-publisher
+
+      - name: Log in to the MCP Registry
+        run: ./mcp-publisher login github-oidc
+
+      - name: Publish server.json
+        run: ./mcp-publisher publish server.json
