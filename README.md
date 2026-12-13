@@ -11,14 +11,21 @@
 
 This MCP server allows the use of natural language to execute any CLI for Microsoft 365 commands. It may handle complex prompts that will be executed as a chain of CLI for Microsoft 365 commands that will try to fulfill the user's request. Thanks to this, you may manage many different areas of Microsoft 365, for example: Entra ID, OneDrive, OneNote, Outlook, Planner, Power Apps, Power Automate, Power Platform, SharePoint Embedded, SharePoint Online, Teams, Viva Engage, and many more...
 
-For best results, use it with Claude Sonnet 4 or Claude Sonnet 3.7.
+## Choose an integration
+
+Use either option independently, or use both if you want skill guidance alongside MCP tools. They are distributed separately: the MCP npm package does not include the agent skill files.
+
+| Option | Choose it when | Distribution |
+|----------|----------|----------|
+| [MCP server](#set-up-the-mcp-server) | Your agent supports MCP and you want structured tools to search CLI commands, read command documentation, and run commands. | Install `@pnp/cli-microsoft365-mcp-server` from npm. |
+| [Agent skills](#set-up-agent-skills) | Your agent supports skills and you want guidance for using the CLI interactively or writing PowerShell automation. | Use the skill files in [`.github/skills/`](https://github.com/pnp/cli-microsoft365-mcp-server/tree/main/.github/skills); they are not included in the MCP npm package. |
 
 ## 📦 Prerequisites
 
-- Node.js 20.x or higher
+- Node.js 24.x or higher
 - CLI for Microsoft 365 installed globally (`npm i -g @pnp/cli-microsoft365`)
 
-## 🚀 Installation & Usage
+## Set up the MCP server
 
 <h3>
   👉 Check out the <a href="https://pnp.github.io/cli-microsoft365/user-guide/using-cli-mcp-server/" title="CLI for Microsoft 365 MCP Server Guide">CLI for Microsoft 365 MCP Server Guide</a>
@@ -165,6 +172,15 @@ When using [Cursor](https://www.cursor.so/) you can add the MCP server by doing 
 
 4. Save and enable the 'CLI for Microsoft 365 MCP Server' in the `Tools & MCP` tab and wait for the tools to load.
 
+## Set up agent skills
+
+The skills are separate from the MCP server and are not included in its npm package. Browse the source files in [`.github/skills/`](https://github.com/pnp/cli-microsoft365-mcp-server/tree/main/.github/skills):
+
+- [`cli-microsoft365/SKILL.md`](https://github.com/pnp/cli-microsoft365-mcp-server/blob/main/.github/skills/cli-microsoft365/SKILL.md) helps agents use `m365` commands directly from the terminal.
+- [`cli-microsoft365-script/SKILL.md`](https://github.com/pnp/cli-microsoft365-mcp-server/blob/main/.github/skills/cli-microsoft365-script/SKILL.md) helps agents write PowerShell automation using `m365`.
+
+To use a skill in another GitHub Copilot workspace, copy its folder into that workspace's `.github/skills/` directory. For other agents, follow the host's supported skills installation method. The MCP server is not required to use these skills.
+
 ## 📷 Use Cases
 
 The below uses cases are only a few example how you may use this MCP server. It is capable of handling many different tasks, so feel free to experiment with it and basically manage all of Microsoft 365 using natural language.
@@ -208,7 +224,7 @@ prompt:
 
 ![Screenshot of Visual Studio Code with GitHub Copilot chat with a prompt to create a new Planner plan and a web browser presenting the newly created plan with sample buckets and tasks](assets/mcp-example-4.png)
 
-## 🛠️ Tools
+## MCP tools
 
 | Tool | Description |
 |----------|----------|
@@ -217,14 +233,12 @@ prompt:
 | m365RunCommand | Runs a specified CLI for Microsoft 365 command to be used by the Model Context Protocol to execute the command and return the result and reason over the response |
 | m365GetBestPractices | Gets best practices for using CLI for Microsoft 365 in scripts, including guidance on authentication checking, error handling, output handling, and configuration |
 
-## 🎓 Skills
-
-This repo includes custom GitHub Copilot skills that teach the AI how to use CLI for Microsoft 365 effectively. Skills are automatically loaded by GitHub Copilot when relevant tasks are detected.
+## Skill reference
 
 | Skill | Description |
 |-------|-------------|
-| `cli-microsoft365` | Guides Copilot on running `m365` commands directly in the terminal. Covers command syntax, authentication methods, output formatting, JMESPath filtering, and common patterns for managing SharePoint Online, Entra ID, Teams, Power Platform, and more. Use when asking Copilot to run CLI for Microsoft 365 commands interactively. |
-| `cli-microsoft365-script` | Guides Copilot on writing PowerShell scripts that automate Microsoft 365 management using `m365` commands. Covers script setup, structured error handling with the `Invoke-CLICommand` helper, CI/CD authentication, batch operations, CSV processing, and security best practices. Use when asking Copilot to create automation scripts. |
+| [`cli-microsoft365`](.github/skills/cli-microsoft365/SKILL.md) | Guides Copilot on running `m365` commands directly in the terminal. Covers command syntax, authentication methods, output formatting, JMESPath filtering, and common patterns for managing SharePoint Online, Entra ID, Teams, Power Platform, and more. Use when asking Copilot to run CLI for Microsoft 365 commands interactively. |
+| [`cli-microsoft365-script`](.github/skills/cli-microsoft365-script/SKILL.md) | Guides Copilot on writing PowerShell scripts that automate Microsoft 365 management using `m365` commands. Covers script setup, structured error handling with the `Invoke-CLICommand` helper, CI/CD authentication, batch operations, CSV processing, and security best practices. Use when asking Copilot to create automation scripts. |
 
 ## 🏗️ How to build and run it locally
 
@@ -267,27 +281,9 @@ Click Enter and name it however you like. It is recommended to add it to `worksp
 }
 ```
 
-### Running MCP from local build using the inspector (Debugging)
-
-One of the ways to test the CLI for Microsoft 365 MCP server is by using the [MCP Inspector](https://github.com/modelcontextprotocol/inspector). 
-Mostly, this setup is used for debugging purposes and to test the MCP server locally.
-First, start the MCP server using the command:
-
-```
-npm run start
-```
-
-Now, in order to run the inspector for your MCP server, you need run the following command in the repo root folder location:
-
-```
-npx @modelcontextprotocol/inspector node dist/index.js
-```
-
-After that, wait for the inspector to start and open the inspector in your browser. You should see the MCP server running, and you should be able to query the tools and execute them locally.
 
 ## 🔗 Resources
 
 - [typescript-sdk](https://github.com/modelcontextprotocol/typescript-sdk/tree/main)
 - [MCP servers](https://github.com/modelcontextprotocol/servers?tab=readme-ov-file)
-- [MCP inspector](https://github.com/modelcontextprotocol/inspector)
-
+- [Official MCP Registry](https://registry.modelcontextprotocol.io/)
