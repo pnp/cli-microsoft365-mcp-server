@@ -59,6 +59,8 @@ The MCP server will not do any authentication for you. You will need to first au
 
 Lastly, install the MCP server on your preferred MCP client, referring to the instructions of the picked MCP host. Below, you may find guidance for VS Code.
 
+After starting the server, use its `validate-cli-for-microsoft365-mcp-setup` MCP prompt to check the global CLI installation and recommended configuration without changing them. In VS Code, type `/mcp.` in chat and select the prompt for your server. Slash command names and availability depend on the MCP client. The checks run in the environment where the server runs.
+
 ### Add to VS Code
 
 There are multiple ways to add the MCP server to VS Code. The most common way is to:

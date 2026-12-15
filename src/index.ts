@@ -11,6 +11,34 @@ const server = new McpServer({
     version: "0.0.1",
 });
 
+server.registerPrompt(
+    'validate-cli-for-microsoft365-mcp-setup',
+    {
+        title: 'Validate CLI for Microsoft 365 MCP setup',
+        description: 'Check the global CLI installation and recommended configuration for the MCP server.'
+    },
+    () => ({
+        messages: [{
+            role: 'user',
+            content: {
+                type: 'text',
+                text: `Validate the CLI for Microsoft 365 MCP setup without changing anything.
+
+Run these checks in the environment where the MCP server runs:
+1. Run npm list -g @pnp/cli-microsoft365 --depth=0 --json to check whether the CLI is installed as a global npm package.
+2. Run m365 cli config list --output json --query "{prompt: prompt, output: output, helpMode: helpMode}" and check that prompt is false, output is text, and helpMode is full. The command lists only explicitly set values, so treat a missing value as not set to the recommended value.
+
+Report the result of each check. If a check fails or cannot be run, explain why and suggest the relevant commands:
+- npm i -g @pnp/cli-microsoft365
+- m365 cli config set --key prompt --value false
+- m365 cli config set --key output --value text
+- m365 cli config set --key helpMode --value full
+Do not install packages or change configuration. Do not display unrelated configuration values or credentials.`
+            }
+        }]
+    })
+);
+
 server.registerTool(
     'm365_search_commands',
     {
